@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompts Vault — Free AI Prompts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@600;700&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ease-spring: cubic-bezier(0.34,1.56,0.64,1);
+            --ease-out: cubic-bezier(0.22,1,0.36,1);
+        }
+        [data-theme="dark"] {
+            --bg:#07090f; --surface:#0d1120; --card:#111827; --border:#1e2d47;
+            --text:#e4eaf6; --muted:#5a6e90; --accent:#38f4c8; --accent2:#7b6cf9;
+            --glow:rgba(56,244,200,.12); --nav-bg:rgba(7,9,15,.88); --tag-bg:rgba(56,244,200,.08);
+            --prompt-bg:#080c16; --overlay:rgba(7,9,15,.97);
+            --btn:linear-gradient(130deg,#38f4c8 0%,#7b6cf9 100%);
+            --shadow:0 20px 60px rgba(0,0,0,.6);
+        }
+        [data-theme="light"] {
+            --bg:#f4f7ff; --surface:#eaf0ff; --card:#ffffff; --border:#dbe4f8;
+            --text:#0b1020; --muted:#5a6e90; --accent:#0a6eff; --accent2:#7b6cf9;
+            --glow:rgba(10,110,255,.1); --nav-bg:rgba(244,247,255,.9); --tag-bg:rgba(10,110,255,.08);
+            --prompt-bg:#f0f4ff; --overlay:rgba(244,247,255,.97);
+            --btn:linear-gradient(130deg,#0a6eff 0%,#7b6cf9 100%);
+            --shadow:0 12px 40px rgba(0,0,0,.1);
+        }
+
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        html{scroll-behavior:smooth}
+        body{
+            background:var(--bg);color:var(--text);
+            font-family:'Outfit',sans-serif;line-height:1.6;
+            overflow-x:hidden;transition:background .4s,color .4s;
+        }
+        img{display:block;max-width:100%}
+        a{text-decoration:none;color:inherit}
+        ::-webkit-scrollbar{width:5px;height:5px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+
+        /* BLOBS */
+        .blob{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(100px);}
+        .blob-1{width:700px;height:700px;background:var(--accent);top:-250px;left:-200px;opacity:.05;}
+        .blob-2{width:600px;height:600px;background:var(--accent2);bottom:-150px;right:-150px;opacity:.06;}
+        [data-theme="light"] .blob-1{opacity:.08}
+        [data-theme="light"] .blob-2{opacity:.09}
+
+        /* NAV */
+        nav{
+            position:sticky;top:0;z-index:100;
+            background:var(--nav-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+            border-bottom:1px solid var(--border);
+            padding:0 28px;height:64px;
+            display:flex;align-items:center;justify-content:space-between;
+            transition:background .4s;
+        }
+        .logo{
+            font-family:'Clash Display',sans-serif;font-size:20px;font-weight:700;
+            color:var(--accent);letter-spacing:2px;text-transform:uppercase;
+            display:flex;align-items:center;gap:10px;
+        }
+        .logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;
+            box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+        .nav-desktop{display:flex;align-items:center;gap:28px;}
+        .nav-desktop a{font-size:14px;font-weight:500;color:var(--muted);transition:color .2s;letter-spacing:.4px;}
+        .nav-desktop a:hover,.nav-desktop a.active{color:var(--accent);}
+
+        .nav-actions{display:flex;align-items:center;gap:10px;}
+        .theme-toggle{
+            background:var(--tag-bg);border:1px solid var(--border);color:var(--muted);
+            width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:16px;
+            display:flex;align-items:center;justify-content:center;transition:all .2s;
+        }
+        .theme-toggle:hover{border-color:var(--accent);color:var(--accent);}
+
+        /* HAMBURGER */
+        .hamburger{
+            display:none;flex-direction:column;gap:5px;cursor:pointer;
+            background:none;border:none;padding:6px;z-index:200;
+        }
+        .hamburger span{
+            display:block;width:24px;height:2px;background:var(--text);
+            border-radius:2px;transition:all .35s var(--ease-out);transform-origin:center;
+        }
+        .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+        .hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+        .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+        /* MOBILE DRAWER */
+        .mobile-menu{
+            position:fixed;inset:0;z-index:90;
+            background:var(--overlay);backdrop-filter:blur(24px);
+            display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+            transform:translateX(100%);transition:transform .4s var(--ease-out);
+        }
+        .mobile-menu.open{transform:translateX(0);}
+        .mobile-menu a{
+            font-family:'Clash Display',sans-serif;font-size:30px;font-weight:700;
+            color:var(--muted);padding:12px 40px;border-radius:14px;
+            transition:color .2s,background .2s;width:100%;max-width:320px;text-align:center;
+        }
+        .mobile-menu a:hover,.mobile-menu a.active{color:var(--accent);}
+        .menu-badge{
+            font-family:'Outfit',sans-serif;font-size:10px;font-weight:700;
+            background:var(--accent);color:#000;padding:2px 8px;border-radius:20px;
+            letter-spacing:1px;text-transform:uppercase;vertical-align:middle;margin-left:6px;
+        }
+
+        /* HERO */
+        #home{padding:80px 24px 50px;text-align:center;position:relative;z-index:1;}
+        .hero-chip{
+            display:inline-flex;align-items:center;gap:8px;
+            background:var(--tag-bg);border:1px solid var(--border);
+            border-radius:100px;padding:6px 18px;margin-bottom:28px;
+            font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--accent);
+        }
+        .chip-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;
+            box-shadow:0 0 6px var(--accent);animation:pulse 1.5s infinite;}
+        .hero h1{
+            font-family:'Clash Display',sans-serif;
+            font-size:clamp(36px,7vw,74px);font-weight:700;
+            line-height:1.04;letter-spacing:-1.5px;margin-bottom:20px;
+        }
+        .hero h1 em{font-style:normal;color:var(--accent);position:relative;display:inline-block;}
+        .hero h1 em::after{
+            content:'';position:absolute;bottom:-4px;left:0;right:0;height:3px;
+            background:var(--btn);border-radius:2px;
+        }
+        .hero-sub{color:var(--muted);font-size:17px;max-width:480px;margin:0 auto 40px;font-weight:400;}
+        .hero-stats{display:flex;justify-content:center;gap:44px;flex-wrap:wrap;}
+        .stat{text-align:center;}
+        .stat-num{font-family:'Clash Display',sans-serif;font-size:30px;font-weight:700;color:var(--accent);display:block;}
+        .stat-label{font-size:12px;color:var(--muted);letter-spacing:.5px;}
+
+        /* SEARCH */
+        .search-wrap{max-width:520px;margin:48px auto 0;padding:0 20px;position:relative;z-index:1;}
+        .search-bar{
+            display:flex;align-items:center;
+            background:var(--card);border:1px solid var(--border);
+            border-radius:100px;padding:6px 6px 6px 22px;box-shadow:var(--shadow);
+            transition:border-color .2s,box-shadow .2s;
+        }
+        .search-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);}
+        .search-bar input{
+            flex:1;background:none;border:none;outline:none;color:var(--text);
+            font-family:'Outfit',sans-serif;font-size:15px;
+        }
+        .search-bar input::placeholder{color:var(--muted);}
+        .search-btn{
+            background:var(--btn);border:none;color:#fff;cursor:pointer;
+            padding:11px 22px;border-radius:100px;font-weight:600;font-size:13px;
+            font-family:'Outfit',sans-serif;transition:opacity .2s;white-space:nowrap;
+        }
+        .search-btn:hover{opacity:.85;}
+
+        /* SECTION HEADER */
+        .section-header{
+            max-width:1100px;margin:0 auto 24px;padding:0 24px;
+            display:flex;align-items:center;justify-content:space-between;
+            position:relative;z-index:1;
+        }
+        .section-title{font-family:'Clash Display',sans-serif;font-size:26px;font-weight:700;}
+        .section-title span{color:var(--accent);}
+        .see-all{font-size:13px;color:var(--muted);font-weight:500;
+            border-bottom:1px dashed var(--border);padding-bottom:2px;transition:color .2s,border-color .2s;}
+        .see-all:hover{color:var(--accent);border-color:var(--accent);}
+
+        /* CATEGORY */
+        #category{padding-top:60px;position:relative;z-index:1;}
+        .cat-tabs{
+            display:flex;gap:10px;overflow-x:auto;padding:0 24px 16px;
+            scrollbar-width:none;max-width:1148px;margin:0 auto;
+        }
+        .cat-tabs::-webkit-scrollbar{display:none;}
+        .cat-tab{
+            flex-shrink:0;background:var(--card);border:1px solid var(--border);
+            border-radius:100px;padding:10px 20px;cursor:pointer;
+            font-size:13px;font-weight:600;color:var(--muted);
+            transition:all .25s;display:flex;align-items:center;gap:8px;
+            font-family:'Outfit',sans-serif;
+        }
+        .cat-tab:hover{border-color:var(--accent);color:var(--accent);}
+        .cat-tab.active{
+            background:var(--btn);border-color:transparent;color:#fff;
+            box-shadow:0 4px 20px rgba(56,244,200,.2);
+        }
+        .tab-icon{font-size:15px;}
+
+        /* SUBCATEGORY */
+        .subcat-row{
+            display:flex;gap:8px;flex-wrap:wrap;padding:0 24px 24px;
+            max-width:1148px;margin:0 auto;
+        }
+        .subcat-pill{
+            background:var(--surface);border:1px solid var(--border);
+            border-radius:8px;padding:7px 16px;cursor:pointer;
+            font-size:12px;font-weight:600;color:var(--muted);transition:all .2s;
+        }
+        .subcat-pill:hover{border-color:var(--accent2);color:var(--accent2);}
+        .subcat-pill.active{background:rgba(123,108,249,.12);border-color:var(--accent2);color:var(--accent2);}
+
+        /* GRID */
+        .grid{
+            max-width:1100px;margin:0 auto;padding:8px 24px 80px;
+            display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;
+            position:relative;z-index:1;
+        }
+
+        /* CARD */
+        .card{
+            background:var(--card);border:1px solid var(--border);
+            border-radius:20px;overflow:hidden;box-shadow:var(--shadow);
+            display:flex;flex-direction:column;
+            transition:transform .35s var(--ease-spring),box-shadow .3s,border-color .3s;
+            animation:fadeUp .5s var(--ease-out) both;
+        }
+        .card:nth-child(2){animation-delay:.08s;}
+        .card:nth-child(3){animation-delay:.16s;}
+        .card:nth-child(4){animation-delay:.24s;}
+        .card:nth-child(5){animation-delay:.32s;}
+        .card:nth-child(6){animation-delay:.40s;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+        .card:hover{
+            transform:translateY(-7px) scale(1.015);
+            border-color:var(--accent);
+            box-shadow:0 0 0 1px var(--accent),0 24px 60px rgba(0,0,0,.5),0 0 30px var(--glow);
+        }
+        .card.hidden{display:none;}
+
+        .card-img-wrap{position:relative;overflow:hidden;height:220px;}
+        .card-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease-out);}
+        .card:hover .card-img-wrap img{transform:scale(1.08);}
+        .card-img-wrap::after{
+            content:'';position:absolute;inset:0;
+            background:linear-gradient(to bottom,transparent 40%,var(--card));
+        }
+        .card-badge{
+            position:absolute;top:14px;left:14px;z-index:2;
+            background:rgba(7,9,15,.72);backdrop-filter:blur(10px);
+            border:1px solid rgba(255,255,255,.1);
+            border-radius:100px;padding:4px 12px;
+            font-size:10px;font-weight:700;color:#fff;letter-spacing:.8px;
+            font-family:'Space Mono',monospace;
+        }
+        .like-btn{
+            position:absolute;top:12px;right:12px;z-index:2;
+            background:rgba(7,9,15,.7);backdrop-filter:blur(10px);
+            border:1px solid rgba(255,255,255,.1);border-radius:50%;
+            width:36px;height:36px;cursor:pointer;font-size:15px;
+            display:flex;align-items:center;justify-content:center;transition:all .2s;
+        }
+        .like-btn:hover,.like-btn.liked{background:rgba(255,60,100,.18);border-color:rgba(255,60,100,.4);}
+
+        .card-body{padding:18px 20px 20px;flex:1;display:flex;flex-direction:column;gap:10px;}
+
+        .tag-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+        .tag{
+            background:var(--tag-bg);color:var(--accent);
+            border:1px solid rgba(56,244,200,.15);
+            padding:3px 10px;border-radius:100px;
+            font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+            font-family:'Space Mono',monospace;
+        }
+        .tag.purple{background:rgba(123,108,249,.08);color:var(--accent2);border-color:rgba(123,108,249,.15);}
+        .difficulty{margin-left:auto;font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+
+        .card-title{font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;line-height:1.3;}
+
+        .prompt-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);opacity:.6;}
+        .prompt-box{
+            background:var(--prompt-bg);padding:13px 15px;border-radius:10px;
+            border:1px solid var(--border);height:100px;overflow-y:auto;
+            font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.7;
+            scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+        }
+        .prompt-box::-webkit-scrollbar{width:3px;}
+        .prompt-box::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+        .card-actions{display:flex;gap:8px;margin-top:auto;}
+        .copy-btn{
+            flex:1;background:var(--btn);color:#fff;border:none;
+            padding:12px 16px;border-radius:10px;cursor:pointer;
+            font-weight:700;font-size:12px;letter-spacing:.8px;text-transform:uppercase;
+            font-family:'Outfit',sans-serif;
+            transition:opacity .2s,transform .15s;position:relative;overflow:hidden;
+        }
+        .copy-btn::before{
+            content:'';position:absolute;inset:0;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+            transform:translateX(-100%);transition:transform .5s;
+        }
+        .copy-btn:hover::before{transform:translateX(100%);}
+        .copy-btn:hover{opacity:.9;}
+        .copy-btn:active{transform:scale(.97);}
+        .copy-btn.copied{background:linear-gradient(130deg,#10b981,#059669)!important;}
+
+        .fav-btn{
+            background:var(--surface);border:1px solid var(--border);color:var(--muted);
+            padding:12px 14px;border-radius:10px;cursor:pointer;font-size:16px;transition:all .2s;
+        }
+        .fav-btn:hover,.fav-btn.saved{
+            background:rgba(123,108,249,.12);border-color:var(--accent2);color:var(--accent2);
+        }
+
+        /* VIRAL */
+        #viral{padding:60px 0 20px;position:relative;z-index:1;}
+        .viral-strip{
+            max-width:1100px;margin:0 auto;padding:0 24px 8px;
+            display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;
+        }
+        .viral-strip::-webkit-scrollbar{display:none;}
+        .viral-card{
+            flex-shrink:0;width:250px;
+            background:var(--card);border:1px solid var(--border);border-radius:16px;
+            overflow:hidden;transition:transform .3s var(--ease-spring),border-color .3s;cursor:pointer;
+        }
+        .viral-card:hover{transform:translateY(-5px) scale(1.02);border-color:var(--accent2);}
+        .viral-thumb{height:140px;overflow:hidden;}
+        .viral-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .4s;}
+        .viral-card:hover .viral-thumb img{transform:scale(1.08);}
+        .viral-info{padding:14px 16px;}
+        .viral-rank{
+            font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;
+            color:var(--accent);margin-bottom:6px;
+        }
+        .viral-title{font-family:'Clash Display',sans-serif;font-size:15px;font-weight:700;line-height:1.3;}
+        .viral-copies{font-size:11px;color:var(--muted);margin-top:4px;}
+
+        /* TRENDING */
+        #trending{padding:60px 0 40px;position:relative;z-index:1;}
+        .trending-list{max-width:1100px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:12px;}
+        .trend-item{
+            background:var(--card);border:1px solid var(--border);border-radius:14px;
+            padding:16px 20px;display:flex;align-items:center;gap:16px;
+            transition:border-color .2s,transform .2s;cursor:pointer;
+        }
+        .trend-item:hover{border-color:var(--accent);transform:translateX(4px);}
+        .trend-num{
+            font-family:'Clash Display',sans-serif;font-size:28px;font-weight:700;
+            color:var(--border);min-width:40px;line-height:1;transition:color .2s;
+        }
+        .trend-item:hover .trend-num{color:var(--accent);}
+        .trend-info{flex:1;}
+        .trend-name{font-weight:600;font-size:15px;margin-bottom:3px;}
+        .trend-meta{font-size:12px;color:var(--muted);}
+        .trend-tag{
+            background:var(--tag-bg);color:var(--accent);
+            padding:4px 12px;border-radius:100px;font-size:11px;font-weight:600;
+            font-family:'Space Mono',monospace;flex-shrink:0;
+        }
+
+        /* ABOUT */
+        #about{
+            padding:80px 24px;max-width:820px;margin:0 auto;
+            text-align:center;position:relative;z-index:1;
+        }
+        .about-icon{font-size:52px;margin-bottom:20px;display:block;}
+        #about h2{font-family:'Clash Display',sans-serif;font-size:38px;font-weight:700;margin-bottom:18px;}
+        #about h2 span{color:var(--accent);}
+        #about>p{color:var(--muted);font-size:16px;line-height:1.8;margin-bottom:40px;}
+        .about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;}
+        .about-card{
+            background:var(--card);border:1px solid var(--border);border-radius:16px;
+            padding:24px 20px;text-align:center;transition:border-color .2s,transform .2s;
+        }
+        .about-card:hover{border-color:var(--accent2);transform:translateY(-4px);}
+        .about-card-icon{font-size:32px;margin-bottom:12px;}
+        .about-card h4{font-family:'Clash Display',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px;}
+        .about-card p{font-size:13px;color:var(--muted);line-height:1.6;}
+
+        /* FOOTER */
+        footer{
+            border-top:1px solid var(--border);padding:28px 24px;text-align:center;
+            color:var(--muted);font-size:13px;position:relative;z-index:1;
+        }
+        footer span{color:var(--accent);}
+
+        /* TOAST */
+        #toast{
+            visibility:hidden;position:fixed;bottom:32px;left:50%;z-index:999;
+            transform:translateX(-50%) translateY(16px);opacity:0;
+            background:linear-gradient(130deg,#10b981,#0d9488);color:#fff;
+            border-radius:100px;padding:13px 28px;font-weight:700;font-size:13px;
+            box-shadow:0 8px 30px rgba(16,185,129,.4);
+            transition:all .35s var(--ease-spring);font-family:'Outfit',sans-serif;white-space:nowrap;
+        }
+        #toast.show{visibility:visible;opacity:1;transform:translateX(-50%) translateY(0);}
+
+        /* SCROLL TOP */
+        #scrollTop{
+            position:fixed;bottom:32px;right:24px;z-index:50;
+            width:44px;height:44px;border-radius:50%;
+            background:var(--btn);border:none;color:#fff;font-size:18px;cursor:pointer;
+            box-shadow:0 4px 20px var(--glow);
+            transform:translateY(80px);opacity:0;transition:all .3s var(--ease-spring);
+        }
+        #scrollTop.visible{transform:translateY(0);opacity:1;}
+
+        /* NO RESULTS */
+        .no-results{
+            grid-column:1/-1;text-align:center;padding:60px 20px;
+            color:var(--muted);display:none;
+        }
+        .no-results.show{display:block;}
+        .no-results-icon{font-size:40px;margin-bottom:12px;}
+        .no-results h3{font-family:'Clash Display',sans-serif;font-size:22px;margin-bottom:8px;color:var(--text);}
+
+        /* MOBILE */
+        @media(max-width:768px){
+            nav{padding:0 18px;}
+            .nav-desktop{display:none;}
+            .hamburger{display:flex;}
+            #home{padding:60px 18px 40px;}
+            .hero h1{font-size:34px;letter-spacing:-1px;}
+            .hero-sub{font-size:15px;}
+            .hero-stats{gap:24px;}
+            .stat-num{font-size:24px;}
+            .grid{grid-template-columns:1fr;padding:8px 16px 60px;}
+            .section-header{padding:0 16px;}
+            .cat-tabs{padding:0 16px 14px;}
+            .subcat-row{padding:0 16px 16px;}
+            .viral-strip{padding:0 16px;}
+            .trending-list{padding:0 16px;}
+            .trend-num{font-size:22px;min-width:30px;}
+            .trend-tag{display:none;}
+            #about{padding:60px 18px;}
+            #about h2{font-size:28px;}
+            .about-grid{grid-template-columns:repeat(2,1fr);}
+            #scrollTop{bottom:24px;right:16px;}
+        }
+        @media(max-width:420px){
+            .hero h1{font-size:28px;}
+            .hero-stats{gap:16px;}
+            .about-grid{grid-template-columns:1fr;}
+        }
+    </style>
+</head>
+<body>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<!-- NAV -->
+<nav>
+    <div class="logo"><div class="logo-dot"></div>Prompts Vault</div>
+    <div class="nav-desktop">
+        <a href="#home" class="active">Home</a>
+        <a href="#category">Category</a>
+        <a href="#viral">Viral Prompts</a>
+        <a href="#trending">Trending</a>
+        <a href="#about">About</a>
+    </div>
+    <div class="nav-actions">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌗</button>
+        <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Open menu">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</nav>
+
+<!-- MOBILE DRAWER -->
+<div class="mobile-menu" id="mobileMenu">
+    <a href="#home" onclick="closeMenu()">Home</a>
+    <a href="#category" onclick="closeMenu()">Category</a>
+    <a href="#viral" onclick="closeMenu()">Viral Prompts <span class="menu-badge">🔥</span></a>
+    <a href="#trending" onclick="closeMenu()">Trending</a>
+    <a href="#about" onclick="closeMenu()">About</a>
+</div>
+
+<!-- HERO -->
+<section id="home">
+    <div class="hero-chip"><div class="chip-dot"></div>Free AI Prompt Library</div>
+    <h1>Generate Stunning<br><em>AI Visuals</em> Instantly</h1>
+    <p class="hero-sub">Copy-ready prompts for Midjourney, DALL·E & Stable Diffusion — curated by creators, for creators.</p>
+    <div class="hero-stats">
+        <div class="stat"><span class="stat-num" id="ctr-prompts">0</span><span class="stat-label">Prompts</span></div>
+        <div class="stat"><span class="stat-num" id="ctr-cats">0</span><span class="stat-label">Categories</span></div>
+        <div class="stat"><span class="stat-num" id="ctr-copies">0</span><span class="stat-label">Copies Today</span></div>
+    </div>
+    <div class="search-wrap">
+        <div class="search-bar">
+            <input type="text" placeholder="Search prompts…" id="searchInput" oninput="filterCards()">
+            <button class="search-btn" onclick="filterCards()">Search</button>
+        </div>
+    </div>
+</section>
+
+<!-- CATEGORY -->
+<section id="category">
+    <div class="section-header">
+        <div class="section-title">Browse by <span>Category</span></div>
+        <a href="#" class="see-all">View All →</a>
+    </div>
+
+    <div class="cat-tabs">
+        <button class="cat-tab active" onclick="selectCat(this,'all')"><span class="tab-icon">✦</span>All</button>
+        <button class="cat-tab" onclick="selectCat(this,'aesthetic')"><span class="tab-icon">🎨</span>Aesthetic</button>
+        <button class="cat-tab" onclick="selectCat(this,'resume')"><span class="tab-icon">📄</span>Job Resume</button>
+        <button class="cat-tab" onclick="selectCat(this,'enhancement')"><span class="tab-icon">✨</span>Image Enhancement</button>
+        <button class="cat-tab" onclick="selectCat(this,'entrepreneur')"><span class="tab-icon">🚀</span>Entrepreneur</button>
+    </div>
+
+    <div class="subcat-row" id="subcatRow">
+        <button class="subcat-pill active" onclick="selectSub(this,'all')">All</button>
+        <button class="subcat-pill" onclick="selectSub(this,'genz')">Gen-Z</button>
+        <button class="subcat-pill" onclick="selectSub(this,'street')">Street Style</button>
+        <button class="subcat-pill" onclick="selectSub(this,'product')">Product</button>
+        <button class="subcat-pill" onclick="selectSub(this,'portrait')">Portrait</button>
+        <button class="subcat-pill" onclick="selectSub(this,'branding')">Branding</button>
+        <button class="subcat-pill" onclick="selectSub(this,'fashion')">Fashion</button>
+    </div>
+
+    <div class="grid" id="cardGrid">
+
+        <div class="card" data-cat="aesthetic" data-sub="genz street" data-title="urban boy gen-z aesthetic street style">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop" alt="Urban Style" loading="lazy">
+                <span class="card-badge">Street Style</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Aesthetic</span>
+                    <span class="tag purple">Gen-Z</span>
+                    <span class="difficulty">⚡ Easy</span>
+                </div>
+                <div class="card-title">Urban Boy / Gen-Z Aesthetic</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p1">Ultra-realistic vertical 3-frame split image (top / middle / bottom). FACE IDENTITY LOCK: Same facial structure in all frames. OUTFIT: Baby-pink linen button-up shirt, relaxed fit, beige loafers. LOCATION: Modern Indian city street daytime, reflection in a glass storefront window. MOOD: Gen-Z street aesthetic, golden hour light.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p1',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="entrepreneur" data-sub="product branding" data-title="premium product flatlay e-commerce">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=800&auto=format&fit=crop" alt="Product Photography" loading="lazy">
+                <span class="card-badge">E-Commerce</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Entrepreneur</span>
+                    <span class="tag purple">Product</span>
+                    <span class="difficulty">⚡ Easy</span>
+                </div>
+                <div class="card-title">Premium Product Flatlay</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p2">Professional e-commerce product photography. Top-down flatlay angle. Soft, diffused studio lighting. Product placed on minimalist pastel-colored solid background with subtle organic geometric shadow overlays. High resolution, crisp details, 8k, commercially viable aesthetic. White negative space, luxury branding feel.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p2',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="aesthetic" data-sub="fashion portrait" data-title="cinematic portrait fashion editorial bollywood">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=800&auto=format&fit=crop" alt="Fashion Portrait" loading="lazy">
+                <span class="card-badge">Fashion</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Aesthetic</span>
+                    <span class="tag purple">Fashion</span>
+                    <span class="difficulty">🔥 Pro</span>
+                </div>
+                <div class="card-title">Cinematic Fashion Editorial</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p3">Cinematic fashion editorial portrait, shallow depth of field, 85mm lens, natural backlit golden hour window light, South Asian female model, silk saree in deep emerald green, minimalist modern interior. Film grain, Kodak Portra 400 tone, Vogue India aesthetic, ultra-realistic, 8k.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p3',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="resume" data-sub="portrait branding" data-title="professional linkedin headshot resume corporate">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=800&auto=format&fit=crop" alt="Professional Headshot" loading="lazy">
+                <span class="card-badge">Job Resume</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Job Resume</span>
+                    <span class="tag purple">Portrait</span>
+                    <span class="difficulty">⚡ Easy</span>
+                </div>
+                <div class="card-title">Professional LinkedIn Headshot</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p4">Ultra-realistic professional corporate headshot. Subject: confident Indian male in his 30s, crisp navy blue blazer, white shirt, subtle smile. Blurred soft office background, neutral grey tones. Studio lighting setup, catchlights in eyes, sharp facial detail, photorealistic DSLR quality, LinkedIn profile ready, 8k resolution.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p4',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="enhancement" data-sub="portrait" data-title="photo restoration upscale enhancement old image repair">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop" alt="Photo Enhancement" loading="lazy">
+                <span class="card-badge">Enhancement</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Enhancement</span>
+                    <span class="tag purple">Portrait</span>
+                    <span class="difficulty">🔥 Pro</span>
+                </div>
+                <div class="card-title">AI Photo Restoration & Upscale</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p5">Restore and enhance old photograph to ultra-HD quality. Repair tears, scratches, fading. Upscale to 8k resolution. Correct color grading to natural warm tones. Sharpen facial features while preserving authentic expression. Add subtle film grain for vintage authenticity. Museum archive quality photorealistic restoration.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p5',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="entrepreneur" data-sub="branding product" data-title="minimal brand logo startup business branding">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1524234107056-1c1f48f64ab8?q=80&w=800&auto=format&fit=crop" alt="Brand Logo" loading="lazy">
+                <span class="card-badge">Branding</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Entrepreneur</span>
+                    <span class="tag purple">Branding</span>
+                    <span class="difficulty">🔥 Pro</span>
+                </div>
+                <div class="card-title">Minimal Brand Logo Design</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p6">Minimalist geometric brand logo design for a modern Indian startup. Clean vector style, monochromatic black and gold palette. Symbol: abstract rising arrow integrated into letter form. Sans-serif wordmark below. White background, professional corporate identity, scalable, suitable for business cards and app icons.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p6',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="resume" data-sub="branding" data-title="creative resume infographic cv visual design">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1586281380349-632531db7ed4?q=80&w=800&auto=format&fit=crop" alt="Resume Design" loading="lazy">
+                <span class="card-badge">Job Resume</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Job Resume</span>
+                    <span class="tag purple">Branding</span>
+                    <span class="difficulty">⚡ Easy</span>
+                </div>
+                <div class="card-title">Creative Visual CV / Resume</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p7">Modern creative resume infographic design. A4 portrait format. Elegant dark navy and gold color palette. Clean typography hierarchy — name large, section headers bold, body light. Timeline-style work history with subtle icons. Skills section as clean pill tags. Minimalist white space, print-ready, professional design agency aesthetic.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p7',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-cat="enhancement" data-sub="product" data-title="background removal product clean white studio">
+            <div class="card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop" alt="Background Removal" loading="lazy">
+                <span class="card-badge">Enhancement</span>
+                <button class="like-btn" onclick="toggleLike(this)">🤍</button>
+            </div>
+            <div class="card-body">
+                <div class="tag-row">
+                    <span class="tag">Enhancement</span>
+                    <span class="tag purple">Product</span>
+                    <span class="difficulty">⚡ Easy</span>
+                </div>
+                <div class="card-title">Product Background Removal</div>
+                <div class="prompt-label">Prompt ↓</div>
+                <div class="prompt-box" id="p8">Remove background from product image, replace with pure white studio background. Add subtle soft drop shadow beneath product for depth. Maintain crisp product edges with no halo artifacts. Perfect exposure correction, color calibration, sharpness enhancement. Amazon-ready white background product image, commercial quality.</div>
+                <div class="card-actions">
+                    <button class="copy-btn" onclick="copyPrompt('p8',this)">Copy Prompt</button>
+                    <button class="fav-btn" onclick="toggleFav(this)">🔖</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="no-results" id="noResults">
+            <div class="no-results-icon">🔍</div>
+            <h3>No prompts found</h3>
+            <p>Try a different keyword or category.</p>
+        </div>
+    </div>
+</section>
+
+<!-- VIRAL -->
+<section id="viral">
+    <div class="section-header">
+        <div class="section-title">🔥 <span>Viral</span> Prompts</div>
+        <a href="#" class="see-all">See All →</a>
+    </div>
+    <div class="viral-strip">
+        <div class="viral-card">
+            <div class="viral-thumb"><img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=500&auto=format&fit=crop" alt="Viral 1" loading="lazy"></div>
+            <div class="viral-info">
+                <div class="viral-rank">🔥 #1 THIS WEEK</div>
+                <div class="viral-title">3-Frame Gen-Z Split</div>
+                <div class="viral-copies">12.4k copies</div>
+            </div>
+        </div>
+        <div class="viral-card">
+            <div class="viral-thumb"><img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=500&auto=format&fit=crop" alt="Viral 2" loading="lazy"></div>
+            <div class="viral-info">
+                <div class="viral-rank">🔥 #2 THIS WEEK</div>
+                <div class="viral-title">Bollywood Editorial</div>
+                <div class="viral-copies">9.8k copies</div>
+            </div>
+        </div>
+        <div class="viral-card">
+            <div class="viral-thumb"><img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=500&auto=format&fit=crop" alt="Viral 3" loading="lazy"></div>
+            <div class="viral-info">
+                <div class="viral-rank">🔥 #3 THIS WEEK</div>
+                <div class="viral-title">Product Flatlay Pro</div>
+                <div class="viral-copies">7.2k copies</div>
+            </div>
+        </div>
+        <div class="viral-card">
+            <div class="viral-thumb"><img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=500&auto=format&fit=crop" alt="Viral 4" loading="lazy"></div>
+            <div class="viral-info">
+                <div class="viral-rank">🔥 #4 THIS WEEK</div>
+                <div class="viral-title">Corporate AI Headshot</div>
+                <div class="viral-copies">6.1k copies</div>
+            </div>
+        </div>
+        <div class="viral-card">
+            <div class="viral-thumb"><img src="https://images.unsplash.com/photo-1524234107056-1c1f48f64ab8?q=80&w=500&auto=format&fit=crop" alt="Viral 5" loading="lazy"></div>
+            <div class="viral-info">
+                <div class="viral-rank">🔥 #5 THIS WEEK</div>
+                <div class="viral-title">Minimal Logo Maker</div>
+                <div class="viral-copies">5.5k copies</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TRENDING -->
+<section id="trending">
+    <div class="section-header" style="margin-top:40px">
+        <div class="section-title">📈 <span>Trending</span> Now</div>
+    </div>
+    <div class="trending-list">
+        <div class="trend-item"><div class="trend-num">01</div><div class="trend-info"><div class="trend-name">Hyperrealistic Indian Street Scene</div><div class="trend-meta">Aesthetic · 3.2k copies in 24h</div></div><span class="trend-tag">Aesthetic</span></div>
+        <div class="trend-item"><div class="trend-num">02</div><div class="trend-info"><div class="trend-name">AI Resume Profile Photo</div><div class="trend-meta">Job Resume · 2.8k copies in 24h</div></div><span class="trend-tag">Resume</span></div>
+        <div class="trend-item"><div class="trend-num">03</div><div class="trend-info"><div class="trend-name">Startup Pitch Deck Visual</div><div class="trend-meta">Entrepreneur · 2.4k copies in 24h</div></div><span class="trend-tag">Business</span></div>
+        <div class="trend-item"><div class="trend-num">04</div><div class="trend-info"><div class="trend-name">Old Photo Colorization</div><div class="trend-meta">Enhancement · 1.9k copies in 24h</div></div><span class="trend-tag">Enhance</span></div>
+        <div class="trend-item"><div class="trend-num">05</div><div class="trend-info"><div class="trend-name">Meesho Product Thumbnail</div><div class="trend-meta">Entrepreneur · 1.7k copies in 24h</div></div><span class="trend-tag">E-Commerce</span></div>
+    </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+    <span class="about-icon">⚡</span>
+    <h2>About <span>Prompts Vault</span></h2>
+    <p>A community-driven library of the best AI image prompts on the internet. Every prompt is tested, refined, and copy-ready. Whether you're a creator, entrepreneur, or just curious — we've got something for you.</p>
+    <div class="about-grid">
+        <div class="about-card"><div class="about-card-icon">🎯</div><h4>Curated Quality</h4><p>Every prompt is hand-tested for maximum visual impact and consistency.</p></div>
+        <div class="about-card"><div class="about-card-icon">🆓</div><h4>Always Free</h4><p>No sign-up, no paywall. Copy and use any prompt completely free.</p></div>
+        <div class="about-card"><div class="about-card-icon">📱</div><h4>Mobile Ready</h4><p>Built for creators on the go — stunning on any device.</p></div>
+        <div class="about-card"><div class="about-card-icon">🔄</div><h4>Weekly Updates</h4><p>Fresh prompts added every week based on trending AI tools.</p></div>
+    </div>
+</section>
+
+<footer>Made with ❤️ by <span>Prompts Vault</span> · Free forever · © 2025</footer>
+
+<div id="toast">✅ Copied to Clipboard!</div>
+<button id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+/* ── THEME ── */
+function toggleTheme(){
+    const h=document.documentElement;
+    h.setAttribute('data-theme',h.getAttribute('data-theme')==='dark'?'light':'dark');
+}
+
+/* ── MENU ── */
+function toggleMenu(){
+    const hb=document.getElementById('hamburger');
+    const mm=document.getElementById('mobileMenu');
+    hb.classList.toggle('open');
+    mm.classList.toggle('open');
+    document.body.style.overflow=mm.classList.contains('open')?'hidden':'';
+}
+function closeMenu(){
+    document.getElementById('hamburger').classList.remove('open');
+    document.getElementById('mobileMenu').classList.remove('open');
+    document.body.style.overflow='';
+}
+
+/* ── COPY ── */
+function copyPrompt(id,btn){
+    const text=document.getElementById(id).innerText;
+    navigator.clipboard.writeText(text).then(()=>{
+        const orig=btn.textContent;
+        btn.textContent='✓ Copied!';
+        btn.classList.add('copied');
+        showToast();
+        setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},2500);
+    });
+}
+function showToast(){
+    const t=document.getElementById('toast');
+    t.classList.add('show');
+    clearTimeout(t._t);
+    t._t=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ── LIKE / FAV ── */
+function toggleLike(btn){
+    btn.classList.toggle('liked');
+    btn.textContent=btn.classList.contains('liked')?'❤️':'🤍';
+}
+function toggleFav(btn){
+    btn.classList.toggle('saved');
+}
+
+/* ── CATEGORY & SUBCAT FILTER ── */
+const catSubDefs={
+    all:    ['All','Gen-Z','Street Style','Product','Portrait','Branding','Fashion'],
+    aesthetic:   ['All','Gen-Z','Street Style','Portrait','Fashion'],
+    resume:      ['All','Portrait','Branding'],
+    enhancement: ['All','Portrait','Product'],
+    entrepreneur:['All','Product','Branding'],
+};
+
+let activeCat='all', activeSub='all';
+
+function selectCat(btn,cat){
+    document.querySelectorAll('.cat-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCat=cat; activeSub='all';
+    buildSubcats(cat);
+    filterCards();
+}
+
+function buildSubcats(cat){
+    const row=document.getElementById('subcatRow');
+    const subs=catSubDefs[cat]||['All'];
+    row.innerHTML=subs.map((s,i)=>{
+        const key=i===0?'all':s.toLowerCase().replace(/\s+/g,'');
+        return `<button class="subcat-pill${i===0?' active':''}" onclick="selectSub(this,'${key}')">${s}</button>`;
+    }).join('');
+}
+
+function selectSub(btn,sub){
+    document.querySelectorAll('.subcat-pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeSub=sub;
+    filterCards();
+}
+
+function filterCards(){
+    const q=document.getElementById('searchInput').value.toLowerCase().trim();
+    const cards=document.querySelectorAll('#cardGrid .card');
+    let visible=0;
+    cards.forEach(card=>{
+        const cat=card.dataset.cat||'';
+        const sub=(card.dataset.sub||'').toLowerCase();
+        const title=(card.dataset.title||'').toLowerCase();
+        const prompt=card.querySelector('.prompt-box')?.innerText.toLowerCase()||'';
+
+        const catOK=activeCat==='all'||cat===activeCat;
+        const subOK=activeSub==='all'||sub.split(' ').includes(activeSub);
+        const qOK=!q||(title.includes(q)||prompt.includes(q));
+
+        const show=catOK&&subOK&&qOK;
+        card.classList.toggle('hidden',!show);
+        if(show)visible++;
+    });
+    const noRes=document.getElementById('noResults');
+    noRes.classList.toggle('show',visible===0);
+}
+
+/* ── COUNTERS ── */
+function counter(el,target,suffix){
+    let n=0,step=Math.ceil(target/55);
+    const t=setInterval(()=>{
+        n=Math.min(n+step,target);
+        el.textContent=n.toLocaleString('en-IN')+suffix;
+        if(n>=target)clearInterval(t);
+    },18);
+}
+window.addEventListener('load',()=>{
+    counter(document.getElementById('ctr-prompts'),50,'+');
+    counter(document.getElementById('ctr-cats'),4,'');
+    counter(document.getElementById('ctr-copies'),1200,'+');
+});
+
+/* ── SCROLL TOP ── */
+window.addEventListener('scroll',()=>{
+    document.getElementById('scrollTop').classList.toggle('visible',scrollY>400);
+},{passive:true});
+
+/* ── ACTIVE NAV ON SCROLL ── */
+const navSections=['home','category','viral','trending','about'];
+window.addEventListener('scroll',()=>{
+    let cur='home';
+    navSections.forEach(id=>{
+        const el=document.getElementById(id);
+        if(el&&scrollY>=el.offsetTop-80)cur=id;
+    });
+    document.querySelectorAll('.nav-desktop a,.mobile-menu a').forEach(a=>{
+        a.classList.toggle('active',a.getAttribute('href')==='#'+cur);
+    });
+},{passive:true});
+</script>
+</body>
+</html>
